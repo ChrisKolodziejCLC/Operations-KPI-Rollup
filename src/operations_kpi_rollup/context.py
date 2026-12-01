@@ -472,14 +472,22 @@ def validate_snapshot(snapshot: Dict[str, Any]) -> None:
                 ):
                     if int(row[f"{prefix}_approved"]) > int(row[f"{prefix}_total"]):
                         raise ValueError(f"{collection} {family} approved count exceeds its total")
-                if int(row["receiving_bumper_total"]) + int(row["receiving_fairing_total"]) != int(row.get("receiving_total", 0)):
-                    raise ValueError(f"{collection} receiving family totals do not equal receiving_total")
-                if int(row["receiving_bumper_approved"]) + int(row["receiving_fairing_approved"]) != int(row.get("receiving_approved", 0)):
-                    raise ValueError(f"{collection} receiving family approvals do not equal receiving_approved")
-                if sum(int(row[field]) for field in ("final_fuka_total", "final_bumper_total", "final_fairing_total")) != int(row.get("final_total", 0)):
-                    raise ValueError(f"{collection} final family totals do not equal final_total")
-                if sum(int(row[field]) for field in ("final_fuka_approved", "final_bumper_approved", "final_fairing_approved")) != int(row.get("final_approved", 0)):
-                    raise ValueError(f"{collection} final family approvals do not equal final_approved")
+                # A part whose EDI Description is none of Fender, Bumper or Chassis Fairing (for example a Center Fairing) is counted in the overall
+                # totals only: it is the rollup procedure's Other bucket. The families may therefore fall short of the overall totals by that
+                # remainder, but never exceed them, and the remainder of the approvals cannot exceed the remainder of the totals. Until 2026-12-01 the
+                # families had to add up exactly, and one received Center Fairing (N33-6148-10031101R, 2026-11-30 14:14) made every refresh fail.
+                for label, family_prefixes, total_field, approved_field in (
+                    ("receiving", ("receiving_bumper", "receiving_fairing"), "receiving_total", "receiving_approved"),
+                    ("final", ("final_fuka", "final_bumper", "final_fairing"), "final_total", "final_approved"),
+                ):
+                    other_total = int(row.get(total_field, 0)) - sum(int(row[f"{prefix}_total"]) for prefix in family_prefixes)
+                    other_approved = int(row.get(approved_field, 0)) - sum(int(row[f"{prefix}_approved"]) for prefix in family_prefixes)
+                    if other_total < 0:
+                        raise ValueError(f"{collection} {label} family totals exceed {total_field}")
+                    if other_approved < 0:
+                        raise ValueError(f"{collection} {label} family approvals exceed {approved_field}")
+                    if other_approved > other_total:
+                        raise ValueError(f"{collection} {label} other approvals exceed other totals")
                 family_repairs = sum(int(row[field]) for field in ("fuka_paint_fty_repair_count", "fairing_paint_fty_repair_count", "bumper_paint_fty_repair_count"))
                 if "other_paint_fty_repair_count" in row:
                     # A paint repair outside FUKA, Bumpers and Fairings (for example a service part) is carried as its own Other bucket.

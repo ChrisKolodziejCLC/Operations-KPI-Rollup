@@ -766,6 +766,44 @@ def test_shipped_rack_split_must_equal_total():
         raise AssertionError("invalid shipped rack split was accepted")
 
 
+def _other_family_snapshot():
+    generated = datetime(2026, 11, 12, 12, 30, tzinfo=ZoneInfo("America/Indiana/Indianapolis"))
+    return snapshot_from_rollup(date(2026, 11, 11), result_sets(), generated_at=generated)
+
+
+def test_a_part_outside_the_families_counts_in_the_overall_totals_only():
+    # 2026-11-30 14:14: a received Center Fairing (EDI Description neither Fender, Bumper nor Chassis Fairing) is the procedure's Other bucket.
+    # It is in receiving_total and receiving_approved but in no family; that used to fail every refresh, daily and period rows alike.
+    for collection in ("daily", "periods"):
+        snapshot = _other_family_snapshot()
+        row = snapshot[collection][-1]
+        row["receiving_total"] = int(row["receiving_total"]) + 1
+        row["receiving_approved"] = int(row["receiving_approved"]) + 1
+        row["final_total"] = int(row["final_total"]) + 2
+        row["final_approved"] = int(row["final_approved"]) + 1
+        validate_snapshot(snapshot)
+
+
+def test_the_other_remainder_is_still_bounded():
+    cases = (
+        ("receiving_bumper_total", 91, "daily receiving family totals exceed receiving_total"),
+        ("receiving_bumper_approved", 89, "daily receiving family approvals exceed receiving_approved"),
+        ("receiving_approved", 98, "daily receiving other approvals exceed other totals"),
+        ("final_bumper_total", 41, "daily final family totals exceed final_total"),
+        ("final_bumper_approved", 40, "daily final family approvals exceed final_approved"),
+        ("final_approved", 101, "daily final other approvals exceed other totals"),
+    )
+    for field, value, message in cases:
+        snapshot = _other_family_snapshot()
+        snapshot["daily"][-1][field] = value
+        try:
+            validate_snapshot(snapshot)
+        except ValueError as error:
+            assert str(error) == message, (field, str(error))
+        else:
+            raise AssertionError(field + " = " + str(value) + " was accepted")
+
+
 def test_v14_inspection_and_finesse_splits_are_guarded():
     generated = datetime(2026, 11, 12, 12, 30, tzinfo=ZoneInfo("America/Indiana/Indianapolis"))
     snapshot = snapshot_from_rollup(date(2026, 11, 11), result_sets(), generated_at=generated)
@@ -773,7 +811,7 @@ def test_v14_inspection_and_finesse_splits_are_guarded():
     try:
         validate_snapshot(snapshot)
     except ValueError as error:
-        assert str(error) == "daily receiving family totals do not equal receiving_total"
+        assert str(error) == "daily receiving family totals exceed receiving_total"
     else:
         raise AssertionError("invalid receiving family split was accepted")
 
@@ -782,7 +820,7 @@ def test_v14_inspection_and_finesse_splits_are_guarded():
     try:
         validate_snapshot(snapshot)
     except ValueError as error:
-        assert str(error) == "daily final family approvals do not equal final_approved"
+        assert str(error) == "daily final other approvals exceed other totals"
     else:
         raise AssertionError("invalid final family split was accepted")
 
