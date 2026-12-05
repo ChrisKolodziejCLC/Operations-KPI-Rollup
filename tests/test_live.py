@@ -789,6 +789,15 @@ def test_v14_inspection_and_finesse_splits_are_guarded():
     cards = {card["label"]: card for card in prepare_context(snapshot)["cards"]}
     assert cards["Receiving FTY"]["detail"].endswith("Other 100.0% · 1 / 1")
 
+    legacy_snapshot = snapshot_from_rollup(date(2026, 11, 11), result_sets(), generated_at=generated)
+    for collection in ("daily", "periods"):
+        for row in legacy_snapshot[collection]:
+            row.pop("receiving_other_total")
+            row.pop("receiving_other_approved")
+    validate_snapshot(legacy_snapshot)
+    legacy_cards = {card["label"]: card for card in prepare_context(legacy_snapshot)["cards"]}
+    assert "Other" not in legacy_cards["Receiving FTY"]["detail"]
+
     snapshot = snapshot_from_rollup(date(2026, 11, 11), result_sets(), generated_at=generated)
     snapshot["daily"][-1]["final_fairing_approved"] = 10
     try:

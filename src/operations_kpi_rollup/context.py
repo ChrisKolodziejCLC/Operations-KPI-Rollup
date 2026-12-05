@@ -436,8 +436,6 @@ def validate_snapshot(snapshot: Dict[str, Any]) -> None:
                     "receiving_bumper_approved",
                     "receiving_fairing_total",
                     "receiving_fairing_approved",
-                    "receiving_other_total",
-                    "receiving_other_approved",
                     "final_fuka_total",
                     "final_fuka_approved",
                     "final_bumper_total",
@@ -468,16 +466,23 @@ def validate_snapshot(snapshot: Dict[str, Any]) -> None:
                 for family, prefix in (
                     ("receiving Bumpers", "receiving_bumper"),
                     ("receiving Fairings", "receiving_fairing"),
-                    ("receiving Other", "receiving_other"),
                     ("final FUKA", "final_fuka"),
                     ("final Bumpers", "final_bumper"),
                     ("final Fairings", "final_fairing"),
                 ):
                     if int(row[f"{prefix}_approved"]) > int(row[f"{prefix}_total"]):
                         raise ValueError(f"{collection} {family} approved count exceeds its total")
-                if sum(int(row[field]) for field in ("receiving_bumper_total", "receiving_fairing_total", "receiving_other_total")) != int(row.get("receiving_total", 0)):
+                if ("receiving_other_total" in row) != ("receiving_other_approved" in row):
+                    raise ValueError(f"{collection} receiving Other fields are incomplete")
+                receiving_other_total = int(row.get("receiving_other_total", 0))
+                receiving_other_approved = int(row.get("receiving_other_approved", 0))
+                if receiving_other_total < 0 or receiving_other_approved < 0:
+                    raise ValueError(f"{collection} trailer/inspection detail count is negative")
+                if receiving_other_approved > receiving_other_total:
+                    raise ValueError(f"{collection} receiving Other approved count exceeds its total")
+                if sum(int(row.get(field, 0)) for field in ("receiving_bumper_total", "receiving_fairing_total", "receiving_other_total")) != int(row.get("receiving_total", 0)):
                     raise ValueError(f"{collection} receiving family totals do not equal receiving_total")
-                if sum(int(row[field]) for field in ("receiving_bumper_approved", "receiving_fairing_approved", "receiving_other_approved")) != int(row.get("receiving_approved", 0)):
+                if sum(int(row.get(field, 0)) for field in ("receiving_bumper_approved", "receiving_fairing_approved", "receiving_other_approved")) != int(row.get("receiving_approved", 0)):
                     raise ValueError(f"{collection} receiving family approvals do not equal receiving_approved")
                 if sum(int(row[field]) for field in ("final_fuka_total", "final_bumper_total", "final_fairing_total")) != int(row.get("final_total", 0)):
                     raise ValueError(f"{collection} final family totals do not equal final_total")

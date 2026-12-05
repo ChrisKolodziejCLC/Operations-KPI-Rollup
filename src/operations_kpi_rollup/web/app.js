@@ -101,7 +101,7 @@ let followToday = true;
 let liveRefreshBusy = false;
 let wallboardMode = false;
 // The version of the service this script came with; every health reply carries the running version (see checkAppVersion).
-const PAGE_VERSION = '0.47.3';
+const PAGE_VERSION = '0.47.4';
 let versionReloadPending = false;
 
 const $ = (selector) => document.querySelector(selector);

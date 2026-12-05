@@ -196,7 +196,7 @@ const STALE_AFTER_MS = 25 * 60 * 1000;
 let followToday = true;
 let liveBusy = false;
 // The version of the service this script came with; every health reply carries the running version (see checkAppVersion).
-const PAGE_VERSION = '0.47.3';
+const PAGE_VERSION = '0.47.4';
 let versionReloadPending = false;
 
 const $ = (selector) => document.querySelector(selector);
