@@ -101,7 +101,7 @@ let followToday = true;
 let liveRefreshBusy = false;
 let wallboardMode = false;
 // The version of the service this script came with; every health reply carries the running version (see checkAppVersion).
-const PAGE_VERSION = '0.47.2';
+const PAGE_VERSION = '0.47.3';
 let versionReloadPending = false;
 
 const $ = (selector) => document.querySelector(selector);
@@ -483,7 +483,8 @@ function renderCards(snapshot) {
     'Receiving FTY', current.receiving_approved, current.receiving_total,
     [
       {label:'Bumpers', numerator:current.receiving_bumper_approved, denominator:current.receiving_bumper_total},
-      {label:'Fairings', numerator:current.receiving_fairing_approved, denominator:current.receiving_fairing_total}
+      {label:'Fairings', numerator:current.receiving_fairing_approved, denominator:current.receiving_fairing_total},
+      {label:'Other', numerator:current.receiving_other_approved, denominator:current.receiving_other_total}
     ], palette.green
   ));
   container.append(inspectionYieldCard(

@@ -436,6 +436,8 @@ def validate_snapshot(snapshot: Dict[str, Any]) -> None:
                     "receiving_bumper_approved",
                     "receiving_fairing_total",
                     "receiving_fairing_approved",
+                    "receiving_other_total",
+                    "receiving_other_approved",
                     "final_fuka_total",
                     "final_fuka_approved",
                     "final_bumper_total",
@@ -466,15 +468,16 @@ def validate_snapshot(snapshot: Dict[str, Any]) -> None:
                 for family, prefix in (
                     ("receiving Bumpers", "receiving_bumper"),
                     ("receiving Fairings", "receiving_fairing"),
+                    ("receiving Other", "receiving_other"),
                     ("final FUKA", "final_fuka"),
                     ("final Bumpers", "final_bumper"),
                     ("final Fairings", "final_fairing"),
                 ):
                     if int(row[f"{prefix}_approved"]) > int(row[f"{prefix}_total"]):
                         raise ValueError(f"{collection} {family} approved count exceeds its total")
-                if int(row["receiving_bumper_total"]) + int(row["receiving_fairing_total"]) != int(row.get("receiving_total", 0)):
+                if sum(int(row[field]) for field in ("receiving_bumper_total", "receiving_fairing_total", "receiving_other_total")) != int(row.get("receiving_total", 0)):
                     raise ValueError(f"{collection} receiving family totals do not equal receiving_total")
-                if int(row["receiving_bumper_approved"]) + int(row["receiving_fairing_approved"]) != int(row.get("receiving_approved", 0)):
+                if sum(int(row[field]) for field in ("receiving_bumper_approved", "receiving_fairing_approved", "receiving_other_approved")) != int(row.get("receiving_approved", 0)):
                     raise ValueError(f"{collection} receiving family approvals do not equal receiving_approved")
                 if sum(int(row[field]) for field in ("final_fuka_total", "final_bumper_total", "final_fairing_total")) != int(row.get("final_total", 0)):
                     raise ValueError(f"{collection} final family totals do not equal final_total")
@@ -1293,11 +1296,15 @@ def _repaint_line_set_detail(row: Dict[str, Any]) -> str:
 def _inspection_family_detail(
     row: Dict[str, Any],
     fields: tuple[tuple[str, str], ...],
+    *,
+    skip_empty: bool = False,
 ) -> str:
     lines = []
     for prefix, label in fields:
         approved = row.get(f"{prefix}_approved")
         total = row.get(f"{prefix}_total")
+        if skip_empty and not int(approved or 0) and not int(total or 0):
+            continue
         lines.append(
             f"{label} {format_percent(safe_ratio(approved, total))} · "
             f"{format_int(approved)} / {format_int(total)}"
@@ -1401,7 +1408,8 @@ def prepare_context(snapshot: Dict[str, Any]) -> Dict[str, Any]:
             format_percent(current["receiving_fty"]),
             _inspection_family_detail(
                 current,
-                (("receiving_bumper", "Bumpers"), ("receiving_fairing", "Fairings")),
+                (("receiving_bumper", "Bumpers"), ("receiving_fairing", "Fairings"), ("receiving_other", "Other")),
+                skip_empty=True,
             ),
             "#38856d",
         ),

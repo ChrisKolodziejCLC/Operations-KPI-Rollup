@@ -351,6 +351,15 @@ def _metric_fields(row: Mapping[str, Any]) -> Dict[str, int]:
         + fields["fairing_paint_fty_repair_count"]
         + fields["bumper_paint_fty_repair_count"]
     )
+    # The rollup's Receiving total includes every first Receiving decision, while the SQL result exposes only the
+    # Bumper and Fairing family splits. Preserve the all-inclusive headline and carry the exact remainder as Other
+    # (FUKA, service parts, or any future family) so the breakdown reconciles instead of rejecting valid history.
+    fields["receiving_other_total"] = fields["receiving_total"] - (
+        fields["receiving_bumper_total"] + fields["receiving_fairing_total"]
+    )
+    fields["receiving_other_approved"] = fields["receiving_approved"] - (
+        fields["receiving_bumper_approved"] + fields["receiving_fairing_approved"]
+    )
     return fields
 
 

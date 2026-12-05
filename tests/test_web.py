@@ -413,6 +413,7 @@ def test_fixture_wallboard_serves_and_persists_refresh(tmp_path, monkeypatch):
             assert "inspectionYieldCard(" in javascript
             assert "receiving_bumper_approved" in javascript
             assert "receiving_fairing_approved" in javascript
+            assert "receiving_other_approved" in javascript
             assert "final_fuka_approved" in javascript
             assert "final_bumper_approved" in javascript
             assert "final_fairing_approved" in javascript

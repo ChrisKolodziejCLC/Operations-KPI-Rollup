@@ -777,6 +777,18 @@ def test_v14_inspection_and_finesse_splits_are_guarded():
     else:
         raise AssertionError("invalid receiving family split was accepted")
 
+    rollup = result_sets()
+    for result_set in rollup[1:5]:
+        for row in result_set["rows"]:
+            row["receiving_total"] = "100"
+            row["receiving_approved"] = "98"
+    snapshot = snapshot_from_rollup(date(2026, 11, 11), rollup, generated_at=generated)
+    assert snapshot["daily"][-1]["receiving_other_total"] == 1
+    assert snapshot["daily"][-1]["receiving_other_approved"] == 1
+    validate_snapshot(snapshot)
+    cards = {card["label"]: card for card in prepare_context(snapshot)["cards"]}
+    assert cards["Receiving FTY"]["detail"].endswith("Other 100.0% · 1 / 1")
+
     snapshot = snapshot_from_rollup(date(2026, 11, 11), result_sets(), generated_at=generated)
     snapshot["daily"][-1]["final_fairing_approved"] = 10
     try:
